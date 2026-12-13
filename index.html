@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5e3c3">
+<title>Bus Boarding Sort — 3D Puzzle</title>
+<style>
+:root{
+  font-family:'Trebuchet MS','Arial Rounded MT Bold','Segoe UI',system-ui,-apple-system,sans-serif;
+  font-synthesis:none;
+  color:#2b2118;
+  background:#d8eefc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #ff7847;outline-offset:3px}
+canvas{display:block;touch-action:none}
+#game{position:fixed;inset:0}
+.shade{
+  position:fixed;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,244,224,.22) 0%,rgba(255,244,224,0) 24%,rgba(244,228,198,0) 76%,rgba(244,228,198,.28) 100%);
+}
+
+.hud{
+  position:fixed;top:max(10px,env(safe-area-inset-top));left:14px;right:14px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;z-index:2;
+}
+.logo{
+  flex:0 0 auto;font-size:21px;font-weight:900;letter-spacing:-.5px;transform:rotate(-2.5deg);
+  color:#fff;text-shadow:0 3px 0 #c9512b,0 0 2px #c9512b;
+  background:#ff7847;border:2px solid #fff;border-radius:14px;padding:5px 11px;
+  box-shadow:0 4px 10px rgba(72,42,16,.18);
+}
+.logo span{
+  font-size:10px;display:block;letter-spacing:1.4px;color:#fff6e5;text-shadow:none;margin-top:1px;
+}
+
+.level-wrap{
+  flex:1 1 auto;min-width:0;max-width:270px;margin:0 auto;text-align:center;
+  background:rgba(255,249,238,.92);border:2px solid #fff;border-radius:16px;padding:5px 12px;
+  box-shadow:0 4px 12px rgba(72,42,16,.12);
+}
+.level-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.level{font-size:12px;font-weight:900;letter-spacing:.9px;color:#2b2118;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pax-count{
+  font-size:11px;font-weight:900;background:#ffe5b4;color:#7c4700;border-radius:8px;padding:1px 7px;flex:0 0 auto;
+}
+.track{
+  height:8px;width:100%;background:rgba(196,144,82,.22);border:1.5px solid #fff;border-radius:10px;overflow:hidden;
+}
+.track i{display:block;width:0%;height:100%;background:linear-gradient(90deg,#14c4b4,#34d168);border-radius:9px;transition:width .18s}
+.level-name{font-size:11px;margin-top:3px;font-weight:800;color:#634b35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.actions{flex:0 0 auto;display:flex;gap:7px;pointer-events:auto}
+.icon{
+  border:2px solid #fff;background:rgba(255,249,238,.94);color:#2b2118;
+  width:40px;height:40px;border-radius:13px;font-weight:900;font-size:17px;
+  box-shadow:0 3px 0 rgba(122,86,48,.22);display:grid;place-items:center;
+}
+.icon:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(122,86,48,.22)}
+
+.bottom-bar{
+  position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  max-width:calc(100vw - 16px);z-index:2;pointer-events:none;
+}
+.tip-pill{
+  display:inline-flex;align-items:center;gap:7px;min-width:0;
+  background:rgba(255,249,238,.94);border:2px solid #fff;border-radius:20px;
+  padding:7px 14px;font-size:12px;font-weight:800;color:#2b2118;
+  box-shadow:0 4px 14px rgba(72,42,16,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.slots-badge{flex:0 0 auto;color:#0c8a7e;font-weight:900}
+.slots-badge.warn{color:#c92e3d}
+.tip-sep{flex:0 0 auto;color:#b89e82}
+#tip{min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+.vip-btn{
+  pointer-events:auto;flex:0 0 auto;
+  border:2px solid #fff;border-bottom:4px solid #c98608;background:linear-gradient(180deg,#ffd54f,#ffbe2e);
+  color:#4d2d00;border-radius:18px;padding:8px 13px;font-size:12px;font-weight:900;
+  box-shadow:0 4px 12px rgba(168,108,0,.25);white-space:nowrap;
+}
+.vip-btn:active{transform:translateY(2px);border-bottom-width:2px}
+.vip-btn:disabled{opacity:.55;filter:grayscale(.4);cursor:default;border-bottom-width:2px}
+
+.combo-pill{
+  position:fixed;right:16px;top:max(64px,calc(env(safe-area-inset-top) + 56px));
+  background:linear-gradient(180deg,#ff7847,#ff5a67);color:#fff;border:2px solid #fff;
+  border-radius:16px;padding:5px 12px;font-size:14px;font-weight:900;
+  box-shadow:0 4px 12px rgba(180,45,35,.28);pointer-events:none;z-index:3;
+  transform:scale(.8);opacity:0;transition:opacity .15s,transform .15s;
+}
+.combo-pill.show{opacity:1;transform:scale(1)}
+
+.floating{
+  position:fixed;left:50%;top:32%;transform:translate(-50%,0) scale(.7);
+  font-size:32px;line-height:1;font-weight:900;color:#fff;
+  text-shadow:0 3px 0 #0c8a7e,0 0 12px rgba(24,44,48,.35);
+  pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;z-index:3;white-space:nowrap;
+}
+.floating.show{opacity:1;transform:translate(-50%,-10px) scale(1)}
+.floating.bad{text-shadow:0 3px 0 #a8202c,0 0 12px rgba(80,16,24,.45)}
+
+.overlay{
+  position:fixed;inset:0;display:flex;align-items:flex-start;justify-content:center;
+  padding:14px;z-index:5;background:rgba(244,228,198,.38);backdrop-filter:blur(5px);overflow-y:auto;
+}
+[hidden]{display:none!important}
+.panel{
+  margin:auto;text-align:center;max-width:410px;width:100%;
+  background:rgba(255,249,238,.96);border:3px solid #fff;padding:24px 22px;border-radius:26px;
+  box-shadow:0 10px 0 rgba(145,104,62,.16),0 20px 50px rgba(72,42,16,.22);
+}
+.kicker{font-size:11px;letter-spacing:1.8px;font-weight:900;color:#8c633b;text-transform:uppercase}
+.panel h2{font-size:30px;letter-spacing:-.8px;line-height:1.1;margin:8px 0;color:#2b2118}
+.panel p{font-size:14px;line-height:1.45;color:#57422f;margin:10px 0 18px;font-weight:700}
+
+.primary{
+  border:0;border-bottom:5px solid #0c8a7e;background:#14c4b4;color:#fff;
+  font-size:17px;font-weight:900;letter-spacing:.2px;border-radius:17px;width:100%;padding:14px 18px;
+  box-shadow:0 6px 15px rgba(20,196,180,.32);transition:transform .1s;
+}
+.primary:active{transform:translateY(3px);border-bottom-width:2px}
+.primary.coral{background:#ff5a67;border-bottom-color:#c92e3d;box-shadow:0 6px 15px rgba(255,90,103,.32)}
+.secondary{
+  background:none;border:0;color:#634b35;padding:11px 6px 2px;
+  font-size:13px;font-weight:800;text-decoration:underline;
+}
+.instruction{font-size:12px!important;margin:12px 0 0!important;color:#57422f!important;font-weight:800!important}
+.result-icon{font-size:44px;margin:2px 0}
+.result-metric{
+  display:inline-block;border-radius:12px;background:#ffecc8;color:#7a4900;
+  font-size:13px;font-weight:900;padding:8px 16px;margin-bottom:14px;
+}
+
+.start-screen{
+  backdrop-filter:none;
+  background:linear-gradient(180deg,rgba(255,244,224,.35) 0%,rgba(255,244,224,0) 45%,rgba(244,228,198,.85) 100%);
+  align-items:flex-end;padding-bottom:3.5vh;
+}
+.start-screen .panel{
+  margin:auto auto 0;background:transparent;border:0;box-shadow:none;padding:0;max-width:350px;
+}
+.start-title{
+  position:absolute;top:8%;left:0;width:100%;text-align:center;margin:0;padding:0 16px;
+  font-size:clamp(42px,7vw,78px);line-height:.96;letter-spacing:-1.8px;
+  color:#fff;text-shadow:0 5px 0 #c9512b,0 0 3px #c9512b;transform:rotate(-2.5deg);
+  pointer-events:none;
+}
+.start-title small{
+  font-size:12px;display:table;letter-spacing:2.2px;line-height:1.4;
+  margin:10px auto 0;padding:4px 12px;border-radius:12px;background:rgba(255,249,238,.92);
+  border:2px solid #fff;box-shadow:0 3px 10px rgba(72,42,16,.12);
+  color:#2b2118;text-shadow:none;transform:rotate(2.5deg);font-weight:900;
+}
+.start-screen .secondary{display:block;margin:8px auto 0;font-weight:900;color:#2b2118;font-size:13px}
+
+.map-panel{max-width:680px;padding:18px 18px}
+.map-panel h2{font-size:24px;margin:4px 0 6px}
+.map-header-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.stars-label{color:#9a6200;font-size:13px;font-weight:900}
+.page-tabs{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
+.page-tab{
+  border:1.5px solid #e6d5b8;background:#fff4df;color:#57422f;border-radius:9px;
+  padding:4px 8px;font-size:11px;font-weight:900;
+}
+.page-tab.active{background:#ff7847;color:#fff;border-color:#ff7847}
+.map-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:10px 0}
+.level-tile{
+  border:2px solid #fff;border-radius:13px;background:#fff0d4;color:#2b2118;
+  padding:8px 4px;min-height:58px;font-weight:800;font-size:11px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  box-shadow:0 2px 6px rgba(122,86,48,.1);
+}
+.level-tile b{font-size:16px;display:block}
+.level-tile small{display:block;color:#b87500;font-size:12px;font-weight:900}
+.level-tile.current{border-color:#14c4b4;background:#dffaf6}
+.level-tile:disabled{opacity:.65;background:#ebe2d3;color:#786756;cursor:default}
+.map-endless{width:100%;margin-bottom:9px;background:#ffe0a3;min-height:44px;font-size:13px;color:#5c3800}
+.map-close{padding:9px 22px;border:0;border-radius:11px;color:#2b2118;background:#eadbc2;font-weight:900;font-size:13px}
+
+#error{position:fixed;inset:0;display:grid;place-items:center;background:#f5e3c3;padding:24px;z-index:50;text-align:center}
+
+@media(max-width:680px){
+  .hud{left:8px;right:8px;top:max(8px,env(safe-area-inset-top));gap:6px}
+  .logo{font-size:15px;padding:4px 8px;border-radius:11px}
+  .logo span{display:none}
+  .level-wrap{max-width:190px;padding:4px 9px}
+  .level{font-size:11px}
+  .level-name{font-size:10px}
+  .icon{width:36px;height:36px;border-radius:11px;font-size:15px}
+  .bottom-bar{gap:6px}
+  .tip-pill{font-size:11px;padding:6px 9px;gap:5px}
+  .vip-btn{padding:7px 10px;font-size:11px}
+  .start-title{top:9%;font-size:44px}
+  .start-screen .panel{max-width:300px}
+  .map-panel{max-width:430px;padding:14px 12px}
+  .map-grid{grid-template-columns:repeat(5,1fr);gap:5px}
+  .level-tile{min-height:50px;padding:5px 2px}
+}
+@media(max-height:500px){
+  .start-screen{padding-bottom:10px}
+  .start-title{position:static;transform:rotate(-1.5deg);font-size:36px;margin-bottom:6px}
+  .start-title small{font-size:11px;line-height:1.6;transform:rotate(1.5deg)}
+  .start-screen .primary{padding:11px 16px;font-size:15px}
+  .start-screen .instruction{margin-top:6px!important}
+  .panel{padding:16px 16px}
+  .panel h2{font-size:24px;margin:6px 0}
+  .map-panel{padding:12px}
+  .map-grid{gap:5px;margin:8px 0}
+  .level-tile{min-height:42px;padding:4px 2px}
+  .map-endless{min-height:38px;margin-bottom:6px}
+}
+@media(max-width:340px){
+  .logo{display:none}
+  .tip-sep,#tip{display:none}
+}
+</style>
+</head>
+<body>
+<div id="loading" style="position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#f5e3c3;text-align:center;padding:20px">
+  <div>
+    <h2 id="loading-message">Loading…</h2>
+    <button id="load-retry" class="primary" hidden>Retry</button>
+  </div>
+</div>
+<div id="platform-block" hidden style="position:fixed;inset:0;z-index:90;background:rgba(244,228,198,.45)"></div>
+<div id="game"></div>
+<div class="shade"></div>
+
+<header class="hud">
+  <div class="logo">BUS SORT<span>BOARDING 3D</span></div>
+  <div class="level-wrap">
+    <div class="level-top">
+      <div class="level" id="level">LEVEL 01</div>
+      <div class="pax-count" id="pax-count">0/16</div>
+    </div>
+    <div class="track"><i id="progress"></i></div>
+    <div class="level-name" id="level-name">First Trip</div>
+  </div>
+  <div class="actions">
+    <button class="icon" id="restart-hud" aria-label="Restart level" title="Restart level">↻</button>
+    <button class="icon" id="sound" aria-label="Enable sound" title="Sound">♪</button>
+    <button class="icon" id="pause" aria-label="Pause" title="Pause">Ⅱ</button>
+  </div>
+</header>
+
+<div class="combo-pill" id="combo-pill">🔥 x2</div>
+
+<div class="bottom-bar" id="bottom-bar" hidden>
+  <div class="tip-pill">
+    <span class="slots-badge" id="slots-badge">Bays: 0/4</span>
+    <span class="tip-sep" aria-hidden="true">·</span>
+    <span id="tip">Drag a bus along its lane</span>
+  </div>
+  <button class="vip-btn" id="vip-btn">⭐ +1 VIP Bay</button>
+</div>
+
+<div class="floating" id="float" role="status"></div>
+
+<section class="overlay start-screen" id="start-screen">
+  <h1 class="start-title">BUS SORT<br>BOARDING 3D<small>SORT EVERYONE BY COLOR</small></h1>
+  <div class="panel">
+    <button class="primary" id="start">PLAY →</button>
+    <button class="secondary" id="map-start">CHOOSE LEVEL</button>
+    <p class="instruction">Slide buses along their lanes — untangle the lot, seat the queue</p>
+  </div>
+</section>
+
+<section class="overlay" id="result" hidden>
+  <div class="panel">
+    <div class="kicker" id="result-kicker">LEVEL COMPLETE</div>
+    <div class="result-icon" id="result-icon">🚌</div>
+    <h2 id="result-title">All Passengers Boarded!</h2>
+    <p id="result-text">Smooth boarding at the terminal.</p>
+    <div class="result-metric" id="result-metric"></div>
+    <button class="primary" id="next">NEXT →</button>
+    <button class="secondary" id="map-result">Choose level</button>
+  </div>
+</section>
+
+<section class="overlay" id="pause-screen" hidden>
+  <div class="panel">
+    <div class="kicker">TERMINAL BREAK</div>
+    <div class="result-icon">Ⅱ</div>
+    <h2>Pause</h2>
+    <p>Ready to clear the queue?</p>
+    <button class="primary" id="resume">CONTINUE →</button>
+    <button class="secondary" id="map-pause">Choose level</button><br>
+    <button class="secondary" id="restart">Restart level</button>
+  </div>
+</section>
+
+<section class="overlay" id="map-screen" hidden>
+  <div class="panel map-panel">
+    <div class="kicker">CAMPAIGN · 100 LEVELS</div>
+    <h2>Routes</h2>
+    <div class="map-header-row">
+      <div class="stars-label" id="map-stars"></div>
+      <div class="page-tabs" id="map-tabs"></div>
+    </div>
+    <div class="map-grid" id="map-grid"></div>
+    <button id="map-endless" class="level-tile map-endless">∞ Endless mode</button>
+    <button id="map-close" class="map-close">Back</button>
+  </div>
+</section>
+
+<div id="error" hidden>
+  <div>
+    <h2>3D could not start</h2>
+    <p>Open in Chrome or Edge with hardware acceleration enabled.</p>
+    <p id="error-detail"></p>
+  </div>
+</div>
+
+<script src="https://www.youtube.com/game_api/v1"></script>
+<script src="game.js"></script>
+</body>
+</html>
